@@ -133,9 +133,13 @@ $("#clr").onclick=()=>{if(confirm("Clear your whole cart?")){cart={};save();rend
 const open=x=>{$("#drawer").classList.toggle("on",x);$("#ov").classList.toggle("on",x)},openCart=()=>open(true);
 $("#cartBtn").onclick=openCart;$("#cls").onclick=$("#ov").onclick=()=>open(false);
 $("#fm").onchange=()=>$("#adw").hidden=$("#fm").value!="Delivery";
-$("#loc").onclick=()=>{const s=$("#locs");if(!navigator.geolocation){s.innerHTML='<p class="err">Location is not supported here. Paste a Maps link or type your address.</p>';return}
-s.textContent="Getting location…";navigator.geolocation.getCurrentPosition(p=>{loc=`https://www.google.com/maps?q=${p.coords.latitude},${p.coords.longitude}`;s.innerHTML='<p class="ok">Location captured. It will be added to your WhatsApp message.</p>';$("#locx").hidden=false;$("#loc").textContent="Refresh location"},
-e=>{const fr=self!==top;s.innerHTML=`<p class="err">${e.code==1?(fr?"Location is blocked in this preview window. Open the site on its own page (not inside another page) and try again.":"Location access is blocked. Tap the lock icon next to the address bar, set Location to Allow, then press the button again."):e.code==3?"Location timed out. Press the button to try again.":"Location unavailable right now. Press the button to try again."} Location is optional. For delivery you can type your address instead.</p>`},{timeout:12000,enableHighAccuracy:true})};
+$("#loc").onclick=async()=>{const s=$("#locs"),b=$("#loc");if(!navigator.geolocation){s.innerHTML='<p class="err">Location is not supported on this browser. You can continue without it, or type your delivery address.</p>';return}
+const get=o=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,o));b.disabled=true;s.textContent="Finding your location… please wait";let p,er;
+try{p=await get({enableHighAccuracy:false,timeout:10000,maximumAge:300000})}catch(e){er=e;if(e.code!=1){try{p=await get({enableHighAccuracy:true,timeout:15000,maximumAge:0});er=null}catch(e2){er=e2}}}
+b.disabled=false;
+if(p){loc=`https://www.google.com/maps?q=${p.coords.latitude},${p.coords.longitude}`;s.innerHTML='<p class="ok">Location captured. It will be added to your WhatsApp message.</p>';$("#locx").hidden=false;b.textContent="Refresh location";return}
+const why=er.code==1?"Location permission is blocked for this site. Tap the lock icon next to the address bar, set Location to Allow, then press the button again.":"Your device could not find its location. Turn on Location Services for your browser (Mac: System Settings > Privacy & Security > Location Services; phone: turn on Location/GPS), check your Wi-Fi or mobile data, then press the button again.";
+s.innerHTML=`<p class="err">${why} Location is optional${$("#fm").value=="Delivery"?", you can type your delivery address instead":""}.</p>`};
 $("#locx").onclick=()=>{loc="";$("#locs").innerHTML="";$("#locx").hidden=true;$("#loc").textContent="Share My Current Location"};
 $("#send").onclick=()=>{const er=$("#err");er.textContent="";const L=lines();if(!L.length){er.textContent="Your cart is empty. Add a dish first.";return}
 const num=(CFG.whatsapp||"").replace(/\D/g,"");if(num.length<10){er.textContent="";$("#cfg").innerHTML='<div class="warn">Setup needed: add the cafe WhatsApp number in CFG.whatsapp.</div>';return}
