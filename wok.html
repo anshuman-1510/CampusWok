@@ -52,7 +52,7 @@ label{display:block;font-weight:500;font-size:.9rem;margin:10px 0 4px}input,sele
 #toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translate(-50%,120px);background:#17120e;color:#fff;padding:12px 20px;border-radius:99px;z-index:40;transition:.3s}#toast.on{transform:translate(-50%,0)}
 .warn{background:#fff3cd;color:#5c4400;padding:10px;border-radius:10px;font-size:.9rem;margin:8px 0}
 #load{position:fixed;inset:0;background:#17120e;z-index:99;display:grid;place-items:center;color:var(--y);font-size:2.5rem;transition:opacity .5s}#load span{animation:sp 1s infinite}@keyframes sp{to{transform:rotate(360deg)}}
-</style></head><body>
+#vo{position:fixed;inset:0;z-index:60;background:var(--cream);overflow:auto;padding:calc(24px + var(--safe-t)) 20px 40px;max-width:640px;margin:auto}</style></head><body>
 <div id="load" aria-hidden="true"><div class="brand"><span style="display:inline-block">🍜</span> CAMPUS WOK</div></div>
 <nav id="nav"><a href="#home" class="brand">CAMPUS WOK EXPRESS</a>
 <div class="l" id="links"><a href="#home">Home</a><a href="#menu">Our Menu</a><a href="#about">About Us</a><a href="#contact">Contact</a></div>
@@ -84,7 +84,7 @@ label{display:block;font-weight:500;font-size:.9rem;margin:10px 0 4px}input,sele
 <button class="btn b-o" id="loc" type="button">Share My Current Location</button> <button class="rm" id="locx" hidden>Remove</button><div id="locs"></div>
 </div></div>
 <div class="df"><div class="tot"><span>Total</span><span id="tot">₹0</span></div><div class="err" id="err" role="alert"></div><div id="cfg"></div><button class="btn b-g" style="width:100%;justify-content:center" id="send">Order on WhatsApp</button><p class="note" style="margin:6px 0 0">This opens WhatsApp with your order. The order is only placed once you send the message and the cafe confirms.</p></div></aside>
-<div id="toast" role="status"></div>
+<div id="vo" hidden></div><div id="toast" role="status"></div>
 <script>
 /* ===== CONFIG: edit these ===== */
 const CFG={whatsapp:"917302586877",address:"",hours:"",instagram:"",phone:"7302586877"}; // number from your menu, India code 91 assumed. Fill address/hours/instagram.
@@ -148,10 +148,15 @@ if(!$("#nm").value.trim()){er.textContent="Please enter your name.";$("#nm").foc
 if(!/^(\+?91)?[6-9]\d{9}$/.test(ph)){er.textContent="Please enter a valid 10-digit phone number.";$("#ph").focus();return}
 if(del2&&!ad&&!map){er.textContent="For delivery, type your address or share your location.";return}
 if(!map&&!confirm("You haven't shared a location. Continue without it?"))return;
-const t=total(),m=`Hello Campus Wok Express! I'd like to place an order.\n\nORDER DETAILS:\n${L.map((l,i)=>`${i+1}. ${l.n} × ${l.q} — ${R(l.p*l.q)}`).join("\n")}\n\nSubtotal: ${R(t)}\nTotal: ${R(t)}\n\nCUSTOMER DETAILS:\nName: ${$("#nm").value.trim()}\nPhone: ${ph}\nDelivery/Pickup: ${$("#fm").value}\n${del2&&ad?"Address: "+ad+"\n":""}Location: ${map||"Not shared"}\n${$("#ins").value.trim()?"Instructions: "+$("#ins").value.trim()+"\n":""}\nPlease confirm my order. Thank you!`;
+const t=total(),m=`Hello Campus Wok Express! I'd like to place an order.\n\nORDER DETAILS:\n${L.map((l,i)=>`${i+1}. ${l.n} × ${l.q} — ${R(l.p*l.q)}`).join("\n")}\n\nSubtotal: ${R(t)}\nTotal: ${R(t)}\n\nCUSTOMER DETAILS:\nName: ${$("#nm").value.trim()}\nPhone: ${ph}\nDelivery/Pickup: ${$("#fm").value}\n${del2&&ad?"Address: "+ad+"\n":""}Location: ${map||"Not shared"}\n${$("#ins").value.trim()?"Instructions: "+$("#ins").value.trim()+"\n":""}\nVerified order link (open it to see the real menu prices):\n${location.href.split("#")[0]}#order=${L.map(l=>l.id+"-"+l.q).join("_")}\n\nPlease confirm my order. Thank you!`;
 window.open(`https://wa.me/${num}?text=${encodeURIComponent(m)}`,"_blank","noopener")};
 const nav=$("#nav");addEventListener("scroll",()=>nav.classList.toggle("s",scrollY>40),{passive:true});
 $("#burger").onclick=()=>$("#links").classList.toggle("open");$("#links").onclick=e=>{if(e.target.matches("a"))$("#links").classList.remove("open")};
 $("#fInfo").innerHTML=[CFG.address||"Address: On top of Mayank PG near Bidholi Post Office",CFG.hours||"Hours: 04:00pm - 04:00am",CFG.instagram?`<a href="${CFG.instagram}">Instagram</a>`:"Instagram: campus_wok_express","Phone: "+CFG.phone].join("<br>");
+
+
+function showOrder(){const h=location.hash;if(!h.startsWith("#order="))return;let tot=0,rows=[];h.slice(7).split("_").forEach(x=>{const[i,q]=x.split("-").map(Number),it=items[i];if(!it||!(q>=1&&q<=20))return;tot+=it.p*q;rows.push(`<div class="li"><b>${it.n} × ${q}</b><b>${R(it.p*q)}</b></div>`)});
+$("#vo").innerHTML=rows.length?`<h2>Verified order</h2><p class="note">Prices come from the menu on this website, not from the chat message.</p>${rows.join("")}<div class="tot"><span>Total</span><span>${R(tot)}</span></div><button class="btn b-y" id="vc">Close</button>`:'<h2>Invalid order link</h2><button class="btn b-y" id="vc">Close</button>';$("#vo").hidden=false;$("#vc").onclick=()=>{$("#vo").hidden=true;history.replaceState(null,"",location.pathname)}}
+addEventListener("hashchange",showOrder);showOrder();
 $("#yr").textContent=new Date().getFullYear();render();addEventListener("load",()=>setTimeout(()=>{$("#load").style.opacity=0;setTimeout(()=>$("#load").remove(),500)},500));
 </script></body></html>
